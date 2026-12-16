@@ -116,7 +116,7 @@ methanocatella_c1190_mad_root <- mad(tre_methanocatella_c1190_scc, 'newick')
 
 methanocatella_c1190_mad_root %>%
   as.list() %>%
-  fwrite(., "./04-analysis/phylogenies/methanocatella/cluster_4_w_CSC/scc_non_recomb/methanocatella_c4_mad_root.nwk", quote = F)
+  fwrite(., "./05-results./methanocatella_c1190_mad_root.nwk", quote = F)
 ```
 
 ```{r}
@@ -128,7 +128,7 @@ methanocatella_c1190_mad_root <- mad(tre_methanocatella_c1190_scc, 'full')
 
 
 ```{r}
-methanocatella_c1190_mad_root <- ape::read.tree("./04-analysis/phylogenies/methanocatella/cluster_4_w_CSC/scc_non_recomb/methanocatella_c4_mad_root.nwk")
+methanocatella_c1190_mad_root <- ape::read.tree("./05-results/methanocatella_c1190_mad_root.nwk")
 
 methanocatella_c1190_mad_root <- root(methanocatella_c1190_mad_root, outgroup = "ERSX0005001-megahit_029")
 
@@ -171,7 +171,7 @@ methanocatella_tree_c1190_age
 ## Species cluster, MAG source, Continent
 ```{r}
 #fastBAPS cluster
-fastBAPS <- fread("05-results/fastBAPS_methanocatella_cluster4_snp_counts_and_clusters.tsv") %>%
+fastBAPS <- fread("05-results/fastBAPS_methanocatella_cluster1190_snp_counts_and_clusters.tsv") %>%
   mutate(Bin = if_else(str_detect(Bin, "GC|refbinned"), Bin, 
                         str_replace_all(Bin, "-metaspades_00", ".bin.r.") %>%
                         str_replace_all("-metaspades_0", ".bin.r.") %>%
@@ -247,10 +247,7 @@ heatmap_age
 
 ### Latitude
 ```{r}
-methanocatella_coords <- fread("00-documentation/methanocatella_sample_coords.tsv") %>%
-  inner_join(., metadata, by = "Bin")
-
-latitude <- ggplot(methanocatella_coords, aes(x = "latitude", y = Bin, fill = latitude)) +
+latitude <- ggplot(metadata, aes(x = "latitude", y = Bin, fill = latitude)) +
   geom_tile() +
   theme_void() +
   theme(axis.title.x=element_blank(),
@@ -267,7 +264,7 @@ latitude
 
 ### Longitude
 ```{r}
-longitude <- ggplot(methanocatella_coords, aes(x = "longitude", y = Bin, fill = longitude)) +
+longitude <- ggplot(metadata, aes(x = "longitude", y = Bin, fill = longitude)) +
   geom_tile() +
   theme_void() +
   theme(axis.title.x=element_blank(),
@@ -284,10 +281,7 @@ longitude
 
 ### Contig Count
 ```{r}
-methanocatella_stats <- fread("00-documentation/methanocatella_mag_stats.tsv") %>%
-  inner_join(., metadata)
-
-contigs <- ggplot(methanocatella_stats, aes(x = "quast_n_contigs", y = Bin, fill = quast_n_contigs)) +
+contigs <- ggplot(metadata, aes(x = "quast_n_contigs", y = Bin, fill = quast_n_contigs)) +
   geom_tile() +
   theme_void() +
   theme(axis.title.x=element_blank(),
@@ -304,7 +298,7 @@ contigs
 
 ### N50
 ```{r}
-n50 <- methanocatella_stats %>%
+n50 <- metadata %>%
   select(Bin, quast_N50) %>%
   mutate(n50 = ifelse(quast_N50 <= 5000, "5000",
                       ifelse(quast_N50 > 5000 & quast_N50 <= 10000, "10000",
@@ -331,7 +325,7 @@ n50
 
 ### Completeness
 ```{r}
-completeness <- ggplot(methanocatella_stats, aes(x = "checkM.completeness", y = Bin, fill = checkM.completeness)) +
+completeness <- ggplot(metadata, aes(x = "checkM.completeness", y = Bin, fill = checkM.completeness)) +
   geom_tile() +
   theme_void() +
   theme(axis.title.x=element_blank(),
@@ -361,12 +355,13 @@ total_SNPs <- ggplot(fastBAPS, aes(x = "total_snps", y = Bin, fill = total_snps)
 total_SNPs
 ```
 
+
 ### Gene Count
 ```{r}
-scc_gene_list <- fread("04-analysis/phylogenies/methanocatella/cluster_4_w_CSC/scc_non_recomb/methanocatella_C4_w_CSC_non_recomb_scc_gene_list.tsv") %>%
+scc_gene_list <- fread("./05-results/methanocatella_c1190_non_recomb_scc_gene_list.tsv") %>%
   pull()
 
-panaroo <- fread("04-analysis/panaroo/methanocatella/w_new_mag/cluster_4/results_cluster_4/gene_presence_absence.Rtab") %>%
+panaroo <- fread("./05-results/methanocatella_c1190_panaroo_gene_presence_absence.Rtab") %>%
   filter(Gene %in% scc_gene_list) %>%
   pivot_longer(-Gene, values_to = "counts", names_to = "Bin") %>%
   pivot_wider(names_from = "Gene", values_from = "counts") %>%
@@ -408,8 +403,7 @@ crispr_colors <- c("III-A" = "#4590fe",
              "II-D" = "black",
              "None" = "#f0f0f0")
 
-
-methanocatella_cas <- fread("./04-analysis/cctyper/methanocatella/methanocatella_cctyper_cas_table.tsv") %>%
+methanocatella_cas <- fread("05-results/methanocatella_cctyper_cas_table.tsv") %>%
   rename(source = MAG_source, Bin = sampleID) %>%
   inner_join(., metadata %>%
                select(Bin)) %>%
@@ -479,7 +473,7 @@ mutate(HMMER = str_replace_all(HMMER, "\\([0-9]+-[0-9]+\\)",""),
   dplyr::select(Bin, HMMER) %>%
   unique() 
 
-cazyme_categories <- fread("./00-documentation/cazyme_functional_categories.tsv")
+cazyme_categories <- fread("05-results/cazyme_functional_categories.tsv")
 
 cazymes_methanocatella_table2 <- cazymes_methanocatella_table %>%
   unique() %>%
@@ -512,7 +506,6 @@ heatmap_cazyme <- cazymes_methanocatella_table2 %>%
   ) +
   guides(fill = guide_legend(title = NULL)) 
 
-
 heatmap_cazyme
 
 #GT2, GT4, GT66, GT81, GT116, GH154 
@@ -523,14 +516,14 @@ heatmap_cazyme
 
 ## nimI (presence/absence)
 ```{r}
-nimI <- fread("./04-analysis/card/methanocatella/methanocatella_card_table.tsv") %>%
+nimI <- fread("05-results/methanocatella_card_table.tsv") %>%
   dplyr::select(Bin, Best_Hit_ARO) %>%
   filter(str_detect(Best_Hit_ARO, "nimI")) %>%
   unique() %>%
   mutate(nimI = "Present") %>%
   full_join(., metadata) %>%
   mutate(nimI = if_else(is.na(nimI), "Absent", nimI)) %>%
-  filter(primary_cluster == "4")
+  filter(primary_cluster == "1190")
 
 heatmap_nimI <- ggplot(nimI, aes(x = "nimI", y = Bin, fill = nimI)) +
   geom_tile() +
@@ -549,9 +542,10 @@ heatmap_nimI
 
 ```
 
+
 ## Prophage
 ```{r}
-methanocatella_prophages <- fread("../cmc_deep_assembly/methanocatella_prophages.tsv") %>%
+methanocatella_prophages <- fread("05-results/methanocatella_prophages.tsv") %>%
   filter(!str_detect(checkv_quality, "Low-quality")) %>%
   dplyr::select(Bin) %>%
   unique() %>%
@@ -599,7 +593,7 @@ gene_counts <- methanogenesis_pres_abs %>%
                         str_replace_all("_", ""))) %>%
   full_join(., metadata %>%
               select(Bin, primary_cluster)) %>%
-  filter(primary_cluster == "4") %>%
+  filter(primary_cluster == "1190") %>%
   unique()
             
 gene_counts_bar_plot <- gene_counts %>%
@@ -627,7 +621,7 @@ gene_counts_bar_plot
 
 ## Panaroo
 ```{r}
-heatmap_panaroo_data <- fread("./04-analysis/panaroo/methanocatella/w_new_mag/cluster_4/results_cluster_4/gene_presence_absence.Rtab") %>%
+heatmap_panaroo_data <- fread("./05-results/methanocatella_c1190_panaroo_gene_presence_absence.Rtab") %>%
   pivot_longer(!Gene, names_to = "Bin", values_to = "Gene presence/absence") %>%
   pivot_wider(names_from = "Gene", values_from = "Gene presence/absence") %>%
     mutate(Bin = if_else(str_detect(Bin, "GC|refbinned"), Bin, 
@@ -641,7 +635,7 @@ heatmap_panaroo_data <- fread("./04-analysis/panaroo/methanocatella/w_new_mag/cl
   pivot_longer(!Bin, names_to = "gene", values_to = "Gene presence/absence")
 
 #rank the genes by abundance for clustering on the heatmap
-gene_abundance <- fread("./04-analysis/panaroo/methanocatella/w_new_mag/cluster_4/results_cluster_4/gene_presence_absence.Rtab") %>%
+gene_abundance <- fread("./05-results/methanocatella_c1190_panaroo_gene_presence_absence.Rtab") %>%
   adorn_totals(where = "col") %>%
   dplyr::select(Gene, Total) %>%
   arrange(desc(Total)) %>%
@@ -664,45 +658,14 @@ heatmap_panaroo
 
 
 
+
 ## Combine 
 ```{r}
-methanocatella_full_tree_C4 <- mag_source_heatmap %>% insert_left(methanocatella_tree_c4_age, width = 6) %>% insert_right(heatmap_age, width = 1) %>% insert_right(continent_heatmap) %>% insert_right(latitude, width = 1) %>% insert_right(longitude, width = 1) %>% insert_right(species_clusters_heatmap) %>% insert_right(completeness, width = 1) %>% insert_right(contigs, width = 1) %>% insert_right(n50, width = 1) %>% insert_right(total_SNPs, width = 1) %>% insert_right(gene_count, width = 1) %>% insert_right(heatmap_crispr, width = 1) %>% insert_right(prophage_heatmap, width = 1) %>% insert_right(heatmap_nimI, width = 1) %>% insert_right(heatmap_cazyme, width = 1) %>% insert_right(gene_counts_bar_plot, width = 1) %>% insert_right(heatmap_panaroo, width = 1)
+methanocatella_full_tree_c1190 <- mag_source_heatmap %>% insert_left(methanocatella_tree_c1190_age, width = 6) %>% insert_right(heatmap_age, width = 1) %>% insert_right(continent_heatmap) %>% insert_right(latitude, width = 1) %>% insert_right(longitude, width = 1) %>% insert_right(species_clusters_heatmap) %>% insert_right(completeness, width = 1) %>% insert_right(contigs, width = 1) %>% insert_right(n50, width = 1) %>% insert_right(total_SNPs, width = 1) %>% insert_right(gene_count, width = 1) %>% insert_right(heatmap_crispr, width = 1) %>% insert_right(prophage_heatmap, width = 1) %>% insert_right(heatmap_nimI, width = 1) %>% insert_right(heatmap_cazyme, width = 1) %>% insert_right(gene_counts_bar_plot, width = 1) %>% insert_right(heatmap_panaroo, width = 1)
 
-methanocatella_full_tree_C4
-
-#ggsave("./05-results/methanocatella_cluster4_full_tree_tmp.png", plot = methanocatella_full_tree_C4, device = "png", scale = 1, width = 26, height = 7, units = c("in"), dpi = 300) 
-```
+methanocatella_full_tree_c1190
 
 
-Save another version with the scale bars
-```{r}
-
-gene_counts_bar_plot_w_scales <- gene_counts %>%
-  ggplot(., aes(x = total, y = reorder(Bin, total))) +
-    geom_col(fill = "#C7E9C0") +
-    theme_classic() +
-    theme(
-      axis.title.x = element_blank(),
-      axis.title.y = element_blank(),
-      axis.text.y = element_blank(),     
-      axis.ticks.y = element_blank(),    
-      axis.line.y = element_blank(),
-      #axis.ticks.x = element_blank(),
-      #axis.line.x = element_blank(),
-      #axis.text.x = element_blank(),
-      axis.text.x = element_text(size = 5),
-      plot.background = element_rect(fill = "white", color = NA)
-    )
-
-```
-
-
-```{r}
-methanocatella_full_tree_w_scales <- mag_source_heatmap %>% insert_left(methanocatella_tree_age, width = 6) %>% insert_right(heatmap_age, width = 1) %>% insert_right(continent_heatmap) %>% insert_right(latitude, width = 1) %>% insert_right(longitude, width = 1) %>% insert_right(species_clusters_heatmap) %>% insert_right(completeness, width = 1) %>% insert_right(contigs, width = 1) %>% insert_right(n50, width = 1) %>% insert_right(total_SNPs, width = 1) %>% insert_right(gene_count, width = 1) %>% insert_right(heatmap_crispr, width = 1) %>% insert_right(prophage_heatmap, width = 1) %>% insert_right(heatmap_nimI, width = 1) %>% insert_right(heatmap_cazyme, width = 1) %>% insert_right(gene_counts_bar_plot_w_scales, width = 1)
-
-methanocatella_full_tree_w_scales
-
-#ggsave("./05-results/methanocatella_cluster4_full_tree_w_scales.pdf", plot = methanocatella_full_tree_w_scales, device = "pdf", scale = 1, width = 25, height = 7, units = c("in"), dpi = 300) 
 ```
 
 
